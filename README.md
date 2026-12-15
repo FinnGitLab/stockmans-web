@@ -49,6 +49,7 @@ grep -rn "PLATZHALTER\|wird ergänzt\|Lorem\|20XX" *.html
 ```
 
 - **Kontakt** (`index.html`): Telefonnummer und E-Mail eintragen und die Links auf `tel:+49…` bzw. `mailto:…` setzen. Außerdem die Praxisadresse.
+- **So arbeite ich** (`index.html`): Lorem-ipsum-Texte der vier Wegstationen und des Schlussgedankens.
 - **Gut zu wissen** (`index.html`): Dauer und Kosten des Erstgesprächs, Praxisadresse und Kosten.
 - **Über mich** (`index.html`): Lorem-ipsum-Texte, Zitat, Werdegang und Porträtfoto. Das Foto als `img/portrait.jpg` ablegen (ca. 800 × 1000 px, als JPG oder WebP komprimiert) und den Platzhalter im `.portrait`-Block durch das `<img>` aus dem Kommentar ersetzen.
 - **Impressum** und **Datenschutz**: alle Angaben in `[eckigen Klammern]`. Danach den gelben Hinweis-Kasten löschen.

@@ -80,9 +80,19 @@ function onBands(){
     tint.classList.toggle('sage', !!best && best.classList.contains('band') && !best.dataset.follow);
   }
 }
+/* Arbeitsweise: the stem grows as the reader moves down the path */
+const trail=document.querySelector('.trail'), stem=trail&&trail.querySelector('.stem');
+function onStem(){
+  if(!stem||reduce) return;
+  const r=trail.getBoundingClientRect();
+  const g=Math.min(1,Math.max(0,(innerHeight*.62-r.top)/r.height));
+  stem.style.setProperty('--grow',g.toFixed(3));
+}
+if(stem&&reduce) stem.style.setProperty('--grow','1');
+onStem();
 let ticking=false;
-addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;onScroll();onBands()})}},{passive:true});
-addEventListener('resize',onBands);
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;onScroll();onBands();onStem()})}},{passive:true});
+addEventListener('resize',()=>{onBands();onStem()});
 
 /* ---------- 3D: one large eucalyptus branch and its mirror image ---------- */
 if(window.THREE){

@@ -15,6 +15,8 @@
   --olive-d:#3a5034;
   --sage:#7d9680;
   --copper:#9a6644;
+  --gum:#4a7068;
+  --gum-l:#9db8ae;
   --line:rgba(30,42,33,.12);
   --line-2:rgba(30,42,33,.2);
   --ease:cubic-bezier(.25,1,.5,1);
@@ -156,17 +158,73 @@ section.deep{background:#2e4230;color:#e9eee5}
 .body p:last-child{padding-bottom:30px}
 .item.on .body p{opacity:1;transition-delay:.1s}
 
-/* Arbeitsweise */
-.work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,100px);align-items:start}
-.work .prose p{font-size:17.5px;line-height:1.75;max-width:60ch}
-.work .prose p+p{margin-top:18px}
-.know{background:#fff;border-radius:16px;padding:12px 34px 20px;box-shadow:0 1px 2px rgba(30,42,33,.05),0 20px 44px -34px rgba(30,42,33,.3)}
-.know h3{font-size:1.4rem;padding:22px 0 10px}
+/* Arbeitsweise: a eucalyptus stem that grows with the scroll, one leaf per stop */
+.when{display:block;font-size:14.5px;font-weight:500;letter-spacing:.015em;color:var(--gum);margin-bottom:10px}
+.trail{position:relative;margin-bottom:clamp(96px,11vw,150px)}
+.trail::before,.stem{content:"";position:absolute;top:8px;bottom:0;left:50%;width:1.5px;margin-left:-.75px;border-radius:2px}
+.trail::before{background:var(--line)}
+.stem{background:linear-gradient(var(--gum),var(--sage) 70%,var(--gum-l));transform-origin:top;transform:scaleY(var(--grow,1))}
+.js .stem{--grow:0}
+.path{list-style:none;margin:0;padding:0;position:relative}
+.stop{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);align-items:start}
+.stop+.stop{margin-top:clamp(-90px,-5vw,-40px)}
+.stop .txt{grid-column:1;grid-row:1;justify-self:end;max-width:42ch}
+/* node on the stem where the leaf grows */
+.stop::before{content:"";position:absolute;z-index:1;left:50%;top:14.5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;
+  background:var(--paper);box-shadow:0 0 0 1px var(--gum-l);transition:background .6s var(--ease) .2s,box-shadow .6s var(--ease) .2s}
+.stop.in::before,html:not(.js) .stop::before{background:var(--gum);box-shadow:0 0 0 1px var(--gum)}
+.stop:nth-child(even) .txt{grid-column:3;justify-self:start}
+.stop h3{font-size:clamp(1.45rem,2.1vw,1.8rem);line-height:1.2;margin-bottom:14px;max-width:20ch}
+.stop p{font-size:17px;line-height:1.75}
+.stop p+p{margin-top:12px;color:var(--soft)}
+.leaf{--rot:-58deg;grid-column:2;grid-row:1;justify-self:center;width:84px;height:84px;margin-top:-25px;overflow:visible;position:relative;z-index:2;pointer-events:none;
+  transform:rotate(var(--rot));transition:transform 1.1s var(--ease) .25s}
+.stop:nth-child(even) .leaf{--rot:58deg;--blade:#6f9488}
+.leaf,.leaf-s{--blade:#8aaa9f}
+.leaf .blade,.leaf-s .blade{fill:var(--blade)}
+.leaf .stalk,.leaf-s .stalk{fill:none;stroke:var(--gum);stroke-width:1.4;stroke-linecap:round}
+.leaf .rib,.leaf-s .rib{fill:none;stroke:rgba(255,255,255,.6);stroke-width:.9;stroke-linecap:round}
+.leaf .vein,.leaf-s .vein{fill:none;stroke:rgba(255,255,255,.32);stroke-width:.6;stroke-linecap:round}
+.js .stop:not(.in) .leaf{transform:rotate(var(--rot)) scale(.2)}
+
+.coda{margin:clamp(96px,11vw,150px) auto 0;max-width:720px;text-align:center}
+.coda svg{display:block;width:36px;height:38px;margin:0 auto 18px;overflow:visible}
+.coda p{font:300 clamp(1.4rem,2.3vw,1.85rem)/1.45 var(--head-f);color:var(--head);text-wrap:balance}
+.coda figcaption{margin-top:24px;font:400 1.15rem/1 var(--head-f);color:var(--gum);display:inline-flex;align-items:center;gap:14px}
+.coda figcaption::before{content:"";width:28px;height:1px;background:var(--line-2)}
+
+.work{max-width:780px;margin:0 auto}
+/* Gut zu wissen: light frosted glass over a faint eucalyptus glow */
+.know-wrap{position:relative}
+.know-wrap::before,.know-wrap::after{content:"";position:absolute;z-index:0;pointer-events:none;border-radius:50%;filter:blur(30px);will-change:transform,opacity}
+.know-wrap::before{width:82%;height:78%;right:-18%;top:-20%;background:radial-gradient(closest-side,rgba(138,170,159,.4),rgba(138,170,159,0));
+  animation:glowA 13s ease-in-out infinite alternate}
+.know-wrap::after{width:78%;height:74%;left:-6%;bottom:-20%;background:radial-gradient(closest-side,rgba(125,150,128,.3),rgba(125,150,128,0));
+  animation:glowB 17s ease-in-out infinite alternate}
+@keyframes glowA{
+  0%{transform:translate(0,0) scale(1) rotate(0);opacity:.8}
+  30%{transform:translate(-18%,14%) scale(1.18) rotate(12deg);opacity:1}
+  65%{transform:translate(-34%,30%) scale(.92) rotate(-8deg);opacity:.85}
+  100%{transform:translate(-12%,44%) scale(1.1) rotate(6deg);opacity:.95}}
+@keyframes glowB{
+  0%{transform:translate(0,0) scale(1) rotate(0);opacity:.75}
+  35%{transform:translate(22%,-16%) scale(1.2) rotate(-10deg);opacity:1}
+  70%{transform:translate(38%,-34%) scale(.95) rotate(8deg);opacity:.8}
+  100%{transform:translate(14%,-46%) scale(1.12) rotate(-4deg);opacity:.95}}
+.know{position:relative;z-index:1;border-radius:20px;padding:14px 34px 18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(255,255,255,.5));
+  backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(30,42,33,.05),0 26px 50px -38px rgba(30,42,33,.38)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.know{background:rgba(255,255,255,.9)}}
+.know h3{font-size:1.4rem;padding:22px 0 14px}
 .know dl{margin:0}
-.know div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:18px;padding:17px 0;border-top:1px solid var(--line)}
-.know dt{font-weight:500;color:var(--head);font-size:16.5px}
-.know dd{margin:0;color:var(--ink);font-size:16.5px}
-.know dd em{font-style:normal;color:var(--soft)}
+.know div{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid rgba(30,42,33,.08)}
+.know div:last-child{padding-bottom:10px}
+.know dt{font-weight:500;color:var(--gum);font-size:15.5px;letter-spacing:.01em;padding-top:1px}
+.know dd{margin:0;color:var(--ink);font-size:16.5px;line-height:1.6}
+.know dd em{font-style:normal;color:var(--soft);display:inline-block;padding:1px 10px;margin-top:2px;border-radius:999px;font-size:14.5px;
+  background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(30,42,33,.08)}
 
 /* Kontakt */
 .contact{text-align:center;max-width:980px;margin:0 auto}
@@ -200,17 +258,24 @@ footer{padding:44px 28px;background:#fff;border-top:1px solid var(--line)}
   .nav{width:calc(100% - 24px);justify-content:space-between;padding:6px 6px 6px 16px}
 }
 @media (max-width:1020px){
-  .sec-head,.about,.group,.work{grid-template-columns:minmax(0,1fr)}
+  .sec-head,.about,.group{grid-template-columns:minmax(0,1fr)}
   .about-side{position:static;max-width:440px}
   .portrait{aspect-ratio:5/4}
   .principles{grid-template-columns:minmax(0,1fr)}
+  .trail::before,.stem{left:23px}
+  .stop{grid-template-columns:46px minmax(0,1fr);column-gap:20px}
+  .stop+.stop{margin-top:56px}
+  .stop .txt,.stop:nth-child(even) .txt{grid-column:2;justify-self:start}
+  .leaf{grid-column:1;--rot:58deg}
+  .stop::before{left:23px}
 }
 @media (max-width:700px){
   body{font-size:17px}
   section{padding-left:20px;padding-right:20px}
   .ways{grid-template-columns:minmax(0,1fr)}
   .know div,.cv li{grid-template-columns:minmax(0,1fr);gap:2px}
-  .know{padding:8px 22px 16px}
+  .know{padding:8px 22px 14px;border-radius:18px}
+  .know dt{padding-top:0}
   .way{padding:22px}
 }
 .scrim{display:none}
@@ -259,8 +324,17 @@ footer{padding:44px 28px;background:#fff;border-top:1px solid var(--line)}
   .item .sub{font-size:15px}
   .plus{width:36px;height:36px}
   .body p{font-size:16.5px;padding:0 2px}
-  .work{gap:40px}
+  .trail::before,.stem{left:15px}
+  .stop{grid-template-columns:30px minmax(0,1fr);column-gap:16px}
+  .stop+.stop{margin-top:44px}
+  .leaf{width:64px;height:64px;margin-top:-17px}
+  .stop::before{left:15px;top:12.5px}
+  .coda svg{margin-left:0}
+  .stop p{font-size:16.5px}
+  .coda{text-align:left}
   .know{padding:6px 20px 12px}
+  .know-wrap::before{right:-6%;width:90%}
+  .know-wrap::after{left:-2%;width:86%}
   .contact h2{font-size:clamp(2rem,9vw,2.5rem)}
   .ways{margin-top:40px;gap:12px}
   .way{padding:20px;gap:4px 16px}
@@ -274,6 +348,8 @@ footer{padding:44px 28px;background:#fff;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .js [data-r]{opacity:1;transform:none;transition:none}
+  .js .stem{--grow:1}
+  .know-wrap::before,.know-wrap::after{animation:none}
   *{transition-duration:.01ms!important}
 }
 
@@ -303,5 +379,5 @@ footer{padding:44px 28px;background:#fff;border-top:1px solid var(--line)}
 .page .nav{background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.6))}
 .back{display:inline-flex;align-items:center;gap:8px;margin-top:56px;text-decoration:none;color:var(--olive);font-weight:500}
 @media (max-width:700px){.page main{padding:112px 20px 84px}}
-@media print{#scene,#tint,header,.skip{display:none!important}.page main,section{padding:24px 0}.js [data-r]{opacity:1!important;transform:none!important}}
+@media print{#scene,#tint,header,.skip{display:none!important}.page main,section{padding:24px 0}.js [data-r]{opacity:1!important;transform:none!important}.stem{transform:none!important}}
 
