@@ -23,7 +23,7 @@ addEventListener('resize',()=>{if(innerWidth>1100&&hdr.classList.contains('open'
 document.querySelectorAll('.sheet a').forEach(a=>a.addEventListener('click',()=>{hdr.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&hdr.classList.contains('open')){hdr.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.focus()}});
 const navLinks = [...document.querySelectorAll('.links a')];
-/* active link follows the dominant section (set in onBands) */
+/* active link follows the dominant section (set in update) */
 function setCur(id){navLinks.forEach(a=>a.classList.toggle('cur', a.getAttribute('href')==='#'+id))}
 
 /* reveal */
@@ -37,62 +37,63 @@ document.querySelectorAll('[data-r]').forEach(el=>rev.observe(el));
 const heroIn = document.querySelector('.hero-in');
 const sceneEl = document.getElementById('scene'), tint = document.getElementById('tint');
 let prog = 0;
-let lastF=null, lastE=-1;
-function onScroll(){
-  const h = innerHeight;
-  prog = Math.min(1, Math.max(0, scrollY/(h*.9)));
-  const e = 1-Math.pow(1-prog,2);
-  const c = sceneEl.querySelector('canvas');
-  if(c && e!==lastE){
-    lastE=e;
-    /* once the white layer fully covers it, stop compositing the blurred canvas */
-    c.style.visibility = e>=1 ? 'hidden' : 'visible';
-    if(e<1){c.style.filter = `blur(${(e*16).toFixed(1)}px)`;c.style.transform = `scale(${1+e*.04})`}
-  }
-  tint.style.opacity = e.toFixed(3);
-  const t = Math.min(1, scrollY/(h*.5));
-  heroIn.style.opacity = 1-t;
-  heroIn.style.transform = `translateY(${t*-30}px)`;
-}
-/* focus: background colour follows the dominant section; text of the section being left dims with scroll */
+let lastF=null, lastE=-1, canvas=null;
 const bands=[...document.querySelectorAll('section.band')];
 const secs=[...document.querySelectorAll('main > section')];
+const trail=document.querySelector('.trail'), stem=trail&&trail.querySelector('.stem');
 const ease=x=>x*x*(3-2*x);
-function onBands(){
-  const vh=innerHeight; let best=null, bestVis=-1; const vis=new Map();
+/* One pass per frame: every layout read first, then every style write, so the browser
+   never has to recalculate styles mid-frame (that forced work was a cause of scroll jank). */
+function update(){
+  const h=innerHeight, y=scrollY;
+  /* --- read --- */
+  let best=null, bestVis=-1;
   secs.forEach(sec=>{
     const r=sec.getBoundingClientRect();
-    const v=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-    vis.set(sec,v);
+    const v=Math.max(0,Math.min(r.bottom,h)-Math.max(r.top,0));
     if(v>bestVis){bestVis=v;best=sec}
   });
-  /* a section dims as its lower edge rises from 75% to 30% of the screen height:
+  const bandBottoms=bands.map(b=>b.getBoundingClientRect().bottom/h);
+  const tr=stem&&!reduce?trail.getBoundingClientRect():null;
+  /* --- write: scene recedes into a soft frosted background --- */
+  prog=Math.min(1,Math.max(0,y/(h*.9)));
+  const e=1-Math.pow(1-prog,2);
+  canvas=canvas||sceneEl.querySelector('canvas');
+  if(canvas && e!==lastE){
+    lastE=e;
+    /* once the white layer fully covers it, stop compositing the blurred canvas */
+    canvas.style.visibility = e>=1 ? 'hidden' : 'visible';
+    if(e<1){canvas.style.filter=`blur(${(e*16).toFixed(1)}px)`;canvas.style.transform=`scale(${1+e*.04})`}
+  }
+  tint.style.opacity=e.toFixed(3);
+  const t=Math.min(1,y/(h*.5));
+  heroIn.style.opacity=1-t;
+  heroIn.style.transform=`translateY(${t*-30}px)`;
+  /* focus: a section dims as its lower edge rises from 75% to 30% of the screen height:
      purely position-based, so it is continuous in both scroll directions, and only
      the section being left (the upper one) is ever dimmed */
-  bands.forEach(b=>{
-    const bottom=b.getBoundingClientRect().bottom/vh;
-    const t=Math.min(1,Math.max(0,(.75-bottom)/.45));
-    b.firstElementChild.style.opacity=(1-(mqMob.matches?.5:.65)*ease(t)).toFixed(3);
+  const dim=mqMob.matches?.5:.65;
+  bands.forEach((b,i)=>{
+    const k=Math.min(1,Math.max(0,(.75-bandBottoms[i])/.45));
+    b.firstElementChild.style.opacity=(1-dim*ease(k)).toFixed(3);
   });
   if(best!==lastF){
     lastF=best;
     setCur(best?best.id:'');
     tint.classList.toggle('sage', !!best && best.classList.contains('band') && !best.dataset.follow);
   }
-}
-/* Arbeitsweise: the stem grows as the reader moves down the path */
-const trail=document.querySelector('.trail'), stem=trail&&trail.querySelector('.stem');
-function onStem(){
-  if(!stem||reduce) return;
-  const r=trail.getBoundingClientRect();
-  const g=Math.min(1,Math.max(0,(innerHeight*.62-r.top)/r.height));
-  stem.style.setProperty('--grow',g.toFixed(3));
+  /* Arbeitsweise: the stem grows as the reader moves down the path */
+  if(tr) stem.style.setProperty('--grow',Math.min(1,Math.max(0,(h*.62-tr.top)/tr.height)).toFixed(3));
 }
 if(stem&&reduce) stem.style.setProperty('--grow','1');
-onStem();
 let ticking=false;
-addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;onScroll();onBands();onStem()})}},{passive:true});
-addEventListener('resize',()=>{onBands();onStem()});
+const queue=()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;update()})}};
+addEventListener('scroll',queue,{passive:true});
+addEventListener('resize',queue);
+
+/* the frosted glow behind "Gut zu wissen" only animates while it is on screen */
+const glow=document.querySelector('.know-wrap');
+if(glow) new IntersectionObserver(([en])=>glow.classList.toggle('live',en.isIntersecting),{rootMargin:'200px 0px'}).observe(glow);
 
 /* ---------- 3D: one large eucalyptus branch and its mirror image ---------- */
 if(window.THREE){
@@ -216,7 +217,7 @@ if(window.THREE){
 
   let mx=0,my=0,tx=0,ty=0;
   addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/W()-.5;ty=e.clientY/H()-.5},{passive:true});
-  addEventListener('resize',()=>{renderer.setSize(W(),H());frameCam();onScroll()});
+  addEventListener('resize',()=>{renderer.setSize(W(),H());frameCam();queue()});
 
   const t0=performance.now();
   let lowRes=false, frame=0, visible=true;
@@ -241,13 +242,25 @@ if(window.THREE){
     cam.lookAt(0, cam.userData.y - .1, 0);
     renderer.render(scene,cam);
   }
+  /* Once the scene starts to blur, nobody can see its resolution, shadow detail or frame
+     rate: render it cheaper so scrolling (and the browser painting the page for the first
+     time) gets the GPU. Every switch happens only under heavy blur (8px and more), in both
+     scroll directions, so the change can't be seen; hysteresis keeps the buffer from being
+     resized back and forth. */
+  const lowPR=Math.min(basePR,.75);
+  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
   function loop(now){
     requestAnimationFrame(loop);
-    if(!visible)return;
-    const wantLow = prog>.9;
-    if(wantLow!==lowRes){lowRes=wantLow;renderer.setPixelRatio(lowRes?.5:basePR);renderer.setSize(W(),H())}
-    frame++; if(lowRes && frame%2) return;
-    if(prog>=1) return;
+    if(!visible || prog>=1) return;
+    const wantLow = lowRes ? prog>.3 : prog>.36;
+    let resized=false;
+    if(wantLow!==lowRes){lowRes=wantLow;renderer.setPixelRatio(lowRes?lowPR:basePR);renderer.setSize(W(),H());resized=true}
+    frame++;
+    /* shadows follow the swaying leaves every frame (updating them less often makes the leaves'
+       shadows on each other flicker); they only freeze once the white tint all but hides the scene */
+    if(prog<.6) renderer.shadowMap.needsUpdate=true;
+    /* half frame rate deep in the blur; never skip right after a resize, which clears the canvas */
+    if(prog>.45 && frame%2 && !resized) return;
     draw(now);
   }
   requestAnimationFrame(loop);
@@ -263,11 +276,11 @@ document.addEventListener('click',e=>{
   const t=document.querySelector(a.getAttribute('href')); if(!t) return;
   e.preventDefault(); t.scrollIntoView({behavior:reduce?'auto':'smooth'});
 });
-onScroll();onBands();
+update();
 const entry = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g,''));
 if(location.hash) history.replaceState(null,'',location.pathname+location.search);
 const settle=()=>{if(entry) entry.scrollIntoView({behavior:'auto'}); else scrollTo(0,0)};
 settle();
-addEventListener('load',()=>{settle();requestAnimationFrame(()=>{settle();lastF=null;onScroll();onBands()})});
-addEventListener('pageshow',()=>{lastF=null;onScroll();onBands()});
+addEventListener('load',()=>{settle();requestAnimationFrame(()=>{settle();lastF=null;update()})});
+addEventListener('pageshow',()=>{lastF=null;update()});
 })();
