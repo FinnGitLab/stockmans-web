@@ -1,11 +1,14 @@
 # Netlify: statische Seite ohne Build-Schritt
+# Nur der Ordner public/ wird veröffentlicht; README, tools/, .idea/ usw. bleiben privat.
 [build]
-  publish = "."
+  publish = "public"
 
 [[headers]]
   for = "/*"
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+    # includeSubDomains erzwingt HTTPS auch für alle Subdomains der Domain (z. B. mail.…):
+    # nur stehen lassen, wenn diese alle HTTPS können, sonst den Zusatz entfernen.
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
@@ -28,16 +31,3 @@
   for = "/img/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
-
-# Entwicklungsdateien nicht ausliefern
-[[redirects]]
-  from = "/tools/*"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/README.md"
-  to = "/404.html"
-  status = 404
-  force = true

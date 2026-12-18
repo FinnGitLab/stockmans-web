@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# PLATZHALTER: IHRE-DOMAIN durch die echte Domain ersetzen
+Sitemap: https://IHRE-DOMAIN/sitemap.xml

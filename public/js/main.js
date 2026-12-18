@@ -1,32 +1,69 @@
-/* Jordana Stockmans – Systemische Beratung & Therapie
-   Startseite: Navigation, Scroll-Effekte, Angebots-Akkordeon und 3D-Eukalyptus (three.js). */
+/* Jordana Stockmans – Systemische Beratung
+   Startseite: Scroll-Effekte, Akkordeons, Sprungmarken und 3D-Eukalyptus (three.js, nachgeladen).
+   Das mobile Menü steckt in nav.js (für alle Seiten). */
 (()=>{
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mqMob = matchMedia('(max-width:700px)');
 
-/* ---------- Content ---------- */
-/* ---------- Offers: accordion (one item open per list) ---------- */
-document.querySelectorAll('.list').forEach(list=>list.addEventListener('click',e=>{
-  const b = e.target.closest('.item>button'); if(!b) return;
-  const it = b.parentElement, was = it.classList.contains('on');
-  list.querySelectorAll('.item').forEach(x=>{x.classList.remove('on');x.firstElementChild.setAttribute('aria-expanded','false')});
-  if(!was){it.classList.add('on');b.setAttribute('aria-expanded','true')}
-}));
+/* ---------- Accordions (Angebote, Fragen): one item open per list ----------
+   Closed texts are hidden="until-found": screen readers skip them, and the browser's
+   find-in-page still finds them and opens the item (beforematch). */
+const inner = it=>it.querySelector('.body>div');
+function setItem(it,o){
+  it.firstElementChild.setAttribute('aria-expanded',String(o));
+  const d=inner(it);
+  if(o){d.removeAttribute('hidden');it.classList.add('on');return}
+  if(!it.classList.contains('on')) return;
+  it.classList.remove('on');
+  /* hide once the close animation has run */
+  setTimeout(()=>{if(!it.classList.contains('on')) d.setAttribute('hidden','until-found')},reduce?0:600);
+}
+document.querySelectorAll('.list').forEach(list=>{
+  const items=[...list.querySelectorAll('.item')];
+  const open=it=>{const was=it.classList.contains('on');items.forEach(x=>setItem(x,false));if(!was)setItem(it,true)};
+  items.forEach(it=>{
+    inner(it).setAttribute('hidden','until-found');
+    inner(it).addEventListener('beforematch',()=>{if(!it.classList.contains('on'))open(it)});
+  });
+  list.addEventListener('click',e=>{const b=e.target.closest('.item>button');if(b)open(b.parentElement)});
+});
 
-/* nav */
-const hdr = document.getElementById('top'), menu = document.querySelector('.menu');
-const closeMenu=()=>{hdr.classList.remove('open');menu.setAttribute('aria-expanded','false')};
-menu.addEventListener('click',()=>{const o = hdr.classList.toggle('open');menu.setAttribute('aria-expanded',String(o))});
-document.querySelector('.scrim').addEventListener('click',closeMenu);
-addEventListener('resize',()=>{if(innerWidth>1100&&hdr.classList.contains('open'))closeMenu()});
-document.querySelectorAll('.sheet a').forEach(a=>a.addEventListener('click',()=>{hdr.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&hdr.classList.contains('open')){hdr.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.focus()}});
+const navList = document.querySelector('.links');
 const navLinks = [...document.querySelectorAll('.links a')];
+let curLink = null;
+/* the highlight pill (.links::before) is moved to the current link's box */
+function placePill(){
+  if(!navList) return;
+  if(!curLink || !curLink.offsetWidth){navList.classList.remove('has');return}
+  const wasHidden = !navList.classList.contains('has');
+  /* coming from "no section" (hero): appear in place instead of sliding in from the left */
+  if(wasHidden) navList.classList.add('snap');
+  navList.style.setProperty('--px', curLink.parentElement.offsetLeft+'px');
+  navList.style.setProperty('--pw', curLink.offsetWidth+'px');
+  navList.classList.add('has');
+  if(wasHidden){navList.offsetWidth; navList.classList.remove('snap')}
+}
 /* active link follows the dominant section (set in update) */
-function setCur(id){navLinks.forEach(a=>a.classList.toggle('cur', a.getAttribute('href')==='#'+id))}
+let pillHold = false;
+function setCur(id){
+  if(pillHold) id='';
+  curLink = null;
+  navLinks.forEach(a=>{
+    const on = a.getAttribute('href')==='#'+id;
+    a.classList.toggle('cur', on);
+    if(on){a.setAttribute('aria-current','location');curLink=a} else a.removeAttribute('aria-current');
+  });
+  placePill();
+}
+/* link widths change once the web font has loaded and on resize */
+if(document.fonts) document.fonts.ready.then(placePill);
+addEventListener('resize', placePill);
+/* "back to top" (brand): the pill only fades out, it does not tour the sections passed on the way up.
+   Released at the top, or as soon as the reader scrolls on their own. */
+function releasePill(){if(!pillHold) return; pillHold=false; setCur(lastF?lastF.id:'')}
+['wheel','touchstart','keydown'].forEach(t=>addEventListener(t,releasePill,{passive:true}));
 
-/* reveal */
 /* reveal: also everything above the viewport (e.g. after a reload mid-page), so nothing stays hidden */
 const rev = new IntersectionObserver(es=>es.forEach(en=>{
   if(en.isIntersecting || en.boundingClientRect.bottom<0){en.target.classList.add('in');rev.unobserve(en.target)}
@@ -69,14 +106,14 @@ function update(){
   const t=Math.min(1,y/(h*.5));
   heroIn.style.opacity=1-t;
   heroIn.style.transform=`translateY(${t*-30}px)`;
-  /* focus: a section dims as its lower edge rises from 75% to 30% of the screen height:
-     purely position-based, so it is continuous in both scroll directions, and only
-     the section being left (the upper one) is ever dimmed */
-  const dim=mqMob.matches?.5:.65;
+  /* focus: the section being left fades gently once its lower edge rises from 50% to 15%
+     of the screen height, i.e. only when its last lines are near the top and the next
+     section fills the screen; never below 70% opacity, so it stays readable */
   bands.forEach((b,i)=>{
-    const k=Math.min(1,Math.max(0,(.75-bandBottoms[i])/.45));
-    b.firstElementChild.style.opacity=(1-dim*ease(k)).toFixed(3);
+    const k=Math.min(1,Math.max(0,(.5-bandBottoms[i])/.35));
+    b.firstElementChild.style.opacity=(1-.3*ease(k)).toFixed(3);
   });
+  if(pillHold && y<2) releasePill();
   if(best!==lastF){
     lastF=best;
     setCur(best?best.id:'');
@@ -95,19 +132,23 @@ addEventListener('resize',queue);
 const glow=document.querySelector('.know-wrap');
 if(glow) new IntersectionObserver(([en])=>glow.classList.toggle('live',en.isIntersecting),{rootMargin:'200px 0px'}).observe(glow);
 
-/* ---------- 3D: one large eucalyptus branch and its mirror image ---------- */
-if(window.THREE){
+/* ---------- 3D: one large eucalyptus branch and its mirror image ----------
+   three.js (~480 KB) is loaded only after the page has finished loading, so navigation,
+   accordions and texts never wait for it; with "Datensparmodus" it is skipped entirely.
+   Phones get a lighter version: no shadows, lower resolution, 30 frames per second. */
+function start3D(){
+  if(!window.THREE) return;
   const T = THREE;
   const W = ()=>innerWidth, H = ()=>innerHeight;
+  const mob = mqMob.matches;
   let renderer;
-  try{renderer = new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(err){renderer=null}
-  if(renderer){
-  const basePR = Math.min(devicePixelRatio, matchMedia('(max-width:700px)').matches ? 1.5 : 1.75);
+  try{renderer = new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:mob?'default':'high-performance'})}catch(err){return}
+  const basePR = Math.min(devicePixelRatio, mob ? 1.25 : 1.75);
   renderer.setPixelRatio(basePR);
   renderer.setSize(W(),H());
   renderer.setClearColor(0x000000,0);
   renderer.localClippingEnabled = true;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !mob;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -120,7 +161,7 @@ if(window.THREE){
   scene.add(new T.HemisphereLight('#ffffff','#b9c2b0',.95));
   const key = new T.DirectionalLight('#fff4e4',2.1);
   key.position.set(-3,5,7);
-  key.castShadow = true;
+  key.castShadow = !mob;
   key.shadow.mapSize.set(2048,2048);
   Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});
   key.shadow.bias=-.0005; key.shadow.radius=7;
@@ -215,9 +256,10 @@ if(window.THREE){
   }
   frameCam();
 
+  /* with reduced motion the camera follows neither the mouse nor the scroll */
   let mx=0,my=0,tx=0,ty=0;
-  addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/W()-.5;ty=e.clientY/H()-.5},{passive:true});
-  addEventListener('resize',()=>{renderer.setSize(W(),H());frameCam();queue()});
+  if(!reduce) addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/W()-.5;ty=e.clientY/H()-.5},{passive:true});
+  addEventListener('resize',()=>{renderer.setSize(W(),H());frameCam();queue();if(reduce)draw(performance.now())});
 
   const t0=performance.now();
   let lowRes=false, frame=0, visible=true;
@@ -236,16 +278,16 @@ if(window.THREE){
       c.pose.position.x = root.x - .12 + .14*Math.sin(s*.11);
       c.leaves.forEach(L=>{L.m.rotation.y=.1*Math.sin(s*.8+L.ph);L.m.rotation.x=.05*Math.sin(s*.6+L.ph*1.3)});
     });
-    sp+=(prog-sp)*.08;
+    if(!reduce) sp+=(prog-sp)*.08;
     const d=cam.userData.d;
     cam.position.set(mx*2.4, cam.userData.y + .4 - my*1.3 + sp*.8, d*(1-sp*.18));
     cam.lookAt(0, cam.userData.y - .1, 0);
     renderer.render(scene,cam);
   }
-  /* Once the scene starts to blur, nobody can see its resolution, shadow detail or frame
-     rate: render it cheaper so scrolling (and the browser painting the page for the first
-     time) gets the GPU. Every switch happens only under heavy blur (8px and more), in both
-     scroll directions, so the change can't be seen; hysteresis keeps the buffer from being
+  /* Once the scene starts to blur, nobody can see its resolution or frame rate: render it
+     cheaper so scrolling (and the browser painting the page for the first time) gets the
+     GPU. Every switch happens only under heavy blur (8px and more), in both scroll
+     directions, so the change can't be seen; hysteresis keeps the buffer from being
      resized back and forth. */
   const lowPR=Math.min(basePR,.75);
   renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
@@ -259,27 +301,54 @@ if(window.THREE){
     /* shadows follow the swaying leaves every frame (updating them less often makes the leaves'
        shadows on each other flicker); they only freeze once the white tint all but hides the scene */
     if(prog<.6) renderer.shadowMap.needsUpdate=true;
-    /* half frame rate deep in the blur; never skip right after a resize, which clears the canvas */
-    if(prog>.45 && frame%2 && !resized) return;
+    /* half frame rate on phones and deep in the blur; never skip right after a resize,
+       which clears the canvas */
+    if((mob || prog>.45) && frame%2 && !resized) return;
     draw(now);
   }
-  requestAnimationFrame(loop);
+  /* reduced motion: one still image, redrawn only on resize */
+  if(reduce) draw(t0); else requestAnimationFrame(loop);
+  update();
   requestAnimationFrame(()=>sceneEl.classList.add('on'));
-  }
 }
-/* always start at the top: on reload and when clicking the name in the nav */
-if('scrollRestoration' in history) history.scrollRestoration='manual';
-document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();scrollTo({top:0,behavior:reduce?'auto':'smooth'})});
-/* in-page links scroll without writing #hash into the address, so a reload never jumps down */
+function load3D(){
+  if(navigator.connection && navigator.connection.saveData) return;
+  const s=document.createElement('script');
+  s.src='js/vendor/three.custom.min.js';
+  s.onload=start3D;
+  document.head.appendChild(s);
+}
+if(document.readyState==='complete') setTimeout(load3D); else addEventListener('load',()=>setTimeout(load3D),{once:true});
+
+/* ---------- Jumps and scroll position ---------- */
+/* in-page links scroll without writing #hash into the address (so a reload never jumps
+   down) and move keyboard focus to the target, as a normal link would */
+function jump(t,smooth){
+  t.scrollIntoView({behavior:smooth&&!reduce?'smooth':'auto'});
+  if(!t.hasAttribute('tabindex')) t.setAttribute('tabindex','-1');
+  t.focus({preventScroll:true});
+}
+document.querySelector('.brand').addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(scrollY>1){pillHold=true; setCur('')}
+  scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+  document.getElementById('inhalt').focus({preventScroll:true});
+});
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]'); if(!a) return;
   const t=document.querySelector(a.getAttribute('href')); if(!t) return;
-  e.preventDefault(); t.scrollIntoView({behavior:reduce?'auto':'smooth'});
+  e.preventDefault(); jump(t,true);
 });
+/* a reload starts at the top; "back" from Impressum or Datenschutz returns to where you were
+   (the position is kept in the browser history entry, nothing is stored on the device) */
+if('scrollRestoration' in history) history.scrollRestoration='manual';
+const navType=(performance.getEntriesByType('navigation')[0]||{}).type;
+const backY = navType==='back_forward' && history.state && typeof history.state.y==='number' ? history.state.y : null;
+addEventListener('pagehide',()=>history.replaceState({y:scrollY},''));
 update();
 const entry = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g,''));
 if(location.hash) history.replaceState(null,'',location.pathname+location.search);
-const settle=()=>{if(entry) entry.scrollIntoView({behavior:'auto'}); else scrollTo(0,0)};
+const settle=()=>{if(backY!==null) scrollTo(0,backY); else if(entry) entry.scrollIntoView({behavior:'auto'}); else scrollTo(0,0)};
 settle();
 addEventListener('load',()=>{settle();requestAnimationFrame(()=>{settle();lastF=null;update()})});
 addEventListener('pageshow',()=>{lastF=null;update()});
