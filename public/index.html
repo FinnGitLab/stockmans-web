@@ -20,7 +20,8 @@
 -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Eukalyptuszweig, Logo von Jordana Stockmans – Systemische Beratung in Goch">
+<meta property="og:image:alt" content="Zwei Eukalyptuszweige rahmen den Satz „Manchmal braucht es einen neuen Blick.“ – Systemische Beratung in Goch">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,7 +30,8 @@
 <script src="js/boot.js"></script>
 <script src="js/nav.js" defer></script>
 <script src="js/main.js" defer></script>
-<!-- PLATZHALTER: sobald bekannt, ergänzen: "telephone", "email", "url" sowie "streetAddress" in "address" -->
+<!-- PLATZHALTER: sobald bekannt, ergänzen: "telephone", "email", "url", "streetAddress" in "address",
+     "geo" ({"@type": "GeoCoordinates", "latitude": …, "longitude": …}) und "openingHours" (z. B. "Mo-Fr 09:00-17:00") -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -65,14 +67,14 @@
     <button class="menu" type="button" aria-expanded="false" aria-controls="sheet"><i></i>Menü</button>
   </nav>
   <div class="scrim" aria-hidden="true"></div>
-  <div class="sheet" id="sheet">
+  <nav class="sheet" id="sheet" aria-label="Menü">
     <a href="#systemisch">Systemische Beratung</a>
     <a href="#ueber-mich">Über mich</a>
     <a href="#angebote">Angebote</a>
     <a href="#arbeitsweise">Arbeitsweise</a>
     <a href="#fragen">Fragen</a>
     <a href="#kontakt">Kontakt</a>
-  </div>
+  </nav>
 </header>
 
 <main id="inhalt" tabindex="-1">
@@ -124,7 +126,7 @@
           <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus. Vestibulum id ligula porta felis euismod semper. Maecenas faucibus mollis interdum, sed posuere consectetur est at lobortis.</p>
           <p>Donec ullamcorper nulla non metus auctor fringilla. Cras mattis consectetur purus sit amet fermentum. Nullam quis risus eget urna mollis ornare vel eu leo. Aenean lacinia bibendum nulla sed consectetur, curabitur blandit tempus porttitor.</p>
         </div>
-        <figure class="quote" data-r><p>„Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.“</p></figure>
+        <figure class="quote" data-r><blockquote><p>„Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.“</p></blockquote></figure>
         <h3 data-r>Mein Weg</h3>
         <div data-r>
           <p>Etiam porta sem malesuada magna mollis euismod. Morbi leo risus, porta ac consectetur ac, vestibulum at eros. Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor.</p>
@@ -167,7 +169,7 @@
               <div class="body" id="o00" role="region" aria-labelledby="b-o00">
                 <div>
                   <p>Manchmal geraten wir im Leben an einen Punkt, an dem Fragen, Veränderungen oder Herausforderungen Raum brauchen.</p>
-                  <p>In der systemischen Beratung betrachten wir Ihre Situation aus unterschiedlichen Perspektiven, entdecken vorhandene Ressourcen und entwickeln neue Möglichkeiten für Ihren persönlichen Weg.</p>
+                  <p>In der systemischen Beratung betrachten wir Ihre Situation aus verschiedenen Blickwinkeln, entdecken vorhandene Ressourcen und finden neue Möglichkeiten für Ihren persönlichen Weg.</p>
                 </div>
               </div>
             </div>
@@ -180,7 +182,7 @@
               <div class="body" id="o01" role="region" aria-labelledby="b-o01">
                 <div>
                   <p>In jeder Beziehung gibt es unterschiedliche Bedürfnisse, Erwartungen und Sichtweisen. Manchmal entstehen daraus Konflikte, Missverständnisse oder das Gefühl, sich nicht mehr richtig zu erreichen.</p>
-                  <p>Die systemische Paarberatung bietet Raum, gemeinsame Muster zu erkennen, die Kommunikation zu reflektieren und neue Wege im Miteinander zu entwickeln.</p>
+                  <p>Die systemische Paarberatung bietet Raum, gemeinsame Muster zu erkennen, die Kommunikation zu reflektieren und neue Wege im Miteinander zu finden.</p>
                 </div>
               </div>
             </div>
@@ -206,8 +208,8 @@
               <div class="body" id="o03" role="region" aria-labelledby="b-o03">
                 <div>
                   <p>Das Leben ist geprägt von Veränderungen und Übergängen. Manchmal entstehen neue Wünsche und Ziele, manchmal bringen unerwartete Ereignisse oder Lebensumbrüche vieles ins Wanken. In solchen Phasen kann der Wunsch wachsen, innezuhalten, sich neu zu orientieren und den eigenen Weg bewusster zu gestalten.</p>
-                  <p>Vielleicht möchten Sie sich selbst besser verstehen, eigene Verhaltensmuster hinterfragen, Klarheit über Ihre Bedürfnisse gewinnen oder neue Perspektiven entwickeln.</p>
-                  <p>Die systemische Perspektive eröffnet Raum, eigene Ressourcen zu entdecken, Zusammenhänge neu zu betrachten und individuelle Wege für die persönliche Weiterentwicklung zu finden.</p>
+                  <p>Vielleicht möchten Sie sich selbst besser verstehen, eigene Verhaltensmuster hinterfragen, Klarheit über Ihre Bedürfnisse gewinnen oder die Dinge aus einem neuen Blickwinkel sehen.</p>
+                  <p>Der systemische Blick hilft dabei, eigene Ressourcen zu entdecken, Zusammenhänge neu zu betrachten und Ihren eigenen Weg der Weiterentwicklung zu finden.</p>
                 </div>
               </div>
             </div>
@@ -228,7 +230,7 @@
               <div class="body" id="o10" role="region" aria-labelledby="b-o10">
                 <div>
                   <p>Wo Menschen zusammenarbeiten, treffen unterschiedliche Perspektiven, Erwartungen und Arbeitsweisen aufeinander. Das kann bereichern, aber auch Herausforderungen mit sich bringen. Veränderungen, Konflikte oder festgefahrene Strukturen können die Zusammenarbeit belasten und gemeinsame Ziele aus dem Blick geraten lassen.</p>
-                  <p>Systemische Beratung bietet Teams und Einrichtungen die Möglichkeit, bestehende Dynamiken zu reflektieren, Kommunikation zu stärken und neue Perspektiven auf die Zusammenarbeit zu entwickeln. Ob Teamentwicklung, Konfliktklärung oder die Begleitung von Veränderungsprozessen: Im Mittelpunkt stehen die vorhandenen Ressourcen und die Entwicklung gemeinsamer Lösungen.</p>
+                  <p>Systemische Beratung bietet Teams und Einrichtungen die Möglichkeit, bestehende Dynamiken zu reflektieren, Kommunikation zu stärken und die Zusammenarbeit mit frischem Blick zu betrachten. Ob Teamentwicklung, Konfliktklärung oder die Begleitung von Veränderungsprozessen: Im Mittelpunkt stehen die vorhandenen Ressourcen und die Entwicklung gemeinsamer Lösungen.</p>
                 </div>
               </div>
             </div>
@@ -242,7 +244,7 @@
                 <div>
                   <p>Der pädagogische Alltag ist vielseitig, lebendig und anspruchsvoll. Die Begleitung von Kindern und Familien, unterschiedliche Erwartungen und herausfordernde Situationen erfordern ein hohes Maß an fachlicher und persönlicher Präsenz.</p>
                   <p>Manchmal ist es hilfreich, innezuhalten, die eigene pädagogische Haltung zu reflektieren, schwierige Situationen aus einer anderen Perspektive zu betrachten oder neue Handlungsmöglichkeiten zu entwickeln.</p>
-                  <p>Die systemische Beratung bietet Raum für berufliche Reflexion, die Auseinandersetzung mit der eigenen Rolle und den Blick auf persönliche Ressourcen. Ziel ist es, Sicherheit im eigenen Handeln zu gewinnen und neue Perspektiven für den pädagogischen Alltag zu entwickeln.</p>
+                  <p>Die systemische Beratung bietet Raum für berufliche Reflexion, die Auseinandersetzung mit der eigenen Rolle und den Blick auf persönliche Ressourcen. Ziel ist es, Sicherheit im eigenen Handeln zu gewinnen und gestärkt in den pädagogischen Alltag zurückzukehren.</p>
                 </div>
               </div>
             </div>
@@ -319,8 +321,8 @@
       <figure class="coda" data-r>
         <svg class="leaf-s" viewBox="-20 -40 40 42" aria-hidden="true"><g transform="rotate(18 0 -18)"><path class="stalk" d="M0 0V-5"/><path class="blade" d="M0-4C5.5-7 9-15 7.6-23 6.6-29 3.4-34 .6-37.5-2.6-33-6.6-26.6-6.9-19-7.2-12-4-6.8 0-4Z"/><path class="rib" d="M0-4.5C1.4-14 1.8-24 .6-36"/><path class="vein" d="M.9-12 5-16.5M1.3-19.5 5.6-24.5M.9-14.8-4-19.6M1-23-3.2-28"/></g></svg>
         <span class="when">Noch ein Gedanke</span>
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas sed diam eget risus varius blandit sit amet non magna, donec id elit non mi porta gravida.</p>
-        <figcaption>Zitatgeber*in</figcaption>
+        <blockquote><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas sed diam eget risus varius blandit sit amet non magna, donec id elit non mi porta gravida.</p></blockquote>
+        <figcaption>Zitatgeberin oder Zitatgeber</figcaption>
       </figure>
     </div>
   </section>
@@ -339,7 +341,7 @@
                 <span class="t">Übernimmt die Krankenkasse die Kosten?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f0" role="region" aria-labelledby="b-f0">
+              <div class="body" id="f0">
                 <div>
                   <p>In der Regel nicht. Systemische Beratung ist keine Leistung der gesetzlichen Krankenkassen, Sie zahlen sie selbst. Manche Arbeitgeber, Träger oder Einrichtungen übernehmen Beratung oder Supervision für ihre Mitarbeitenden; fragen Sie dort gern nach.</p>
                 </div>
@@ -350,7 +352,7 @@
                 <span class="t">Ist systemische Beratung eine Psychotherapie?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f1" role="region" aria-labelledby="b-f1">
+              <div class="body" id="f1">
                 <div>
                   <p>Nein. Beratung begleitet Menschen bei Fragen, Konflikten und Veränderungen im Leben. Sie behandelt keine psychischen Erkrankungen. Wenn Sie eine Erkrankung vermuten, wenden Sie sich bitte an Ihre Hausärztin oder Ihren Hausarzt oder an eine psychotherapeutische Praxis. Beratung kann eine Behandlung aber gut ergänzen.</p>
                 </div>
@@ -361,7 +363,7 @@
                 <span class="t">Wie lange dauert eine Sitzung, und was kostet sie?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f2" role="region" aria-labelledby="b-f2">
+              <div class="body" id="f2">
                 <div>
                   <p><em>Dauer und Honorar werden ergänzt.</em></p>
                 </div>
@@ -372,7 +374,7 @@
                 <span class="t">Was ist, wenn ich einen Termin absagen muss?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f3" role="region" aria-labelledby="b-f3">
+              <div class="body" id="f3">
                 <div>
                   <p><em>Absageregel wird ergänzt</em>, zum Beispiel: Termine, die nicht bis 24 Stunden vorher abgesagt werden, berechne ich in voller Höhe.</p>
                 </div>
@@ -383,7 +385,7 @@
                 <span class="t">Sind auch Termine online oder am Telefon möglich?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f4" role="region" aria-labelledby="b-f4">
+              <div class="body" id="f4">
                 <div>
                   <p><em>Wird ergänzt.</em></p>
                 </div>
@@ -394,7 +396,7 @@
                 <span class="t">Wie komme ich zur Praxis?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f5" role="region" aria-labelledby="b-f5">
+              <div class="body" id="f5">
                 <div>
                   <p><em>Anfahrt, Parkmöglichkeiten, Bus und Bahn sowie Barrierefreiheit (z. B. Erdgeschoss, Aufzug) werden ergänzt.</em></p>
                 </div>
@@ -405,7 +407,7 @@
                 <span class="t">Wie schnell bekomme ich einen Termin?</span>
                 <span class="plus" aria-hidden="true"></span>
               </button>
-              <div class="body" id="f6" role="region" aria-labelledby="b-f6">
+              <div class="body" id="f6">
                 <div>
                   <p><em>Wird ergänzt</em>, zum Beispiel: Ich melde mich innerhalb von zwei Werktagen zurück. Für das Erstgespräch finden wir meist innerhalb von zwei Wochen einen Termin.</p>
                 </div>
@@ -436,7 +438,7 @@
           <span class="meta">E-Mails sind meist unverschlüsselt. Persönliches besprechen wir darum lieber am Telefon oder vor Ort.</span>
         </a>
         <!-- PLATZHALTER: Praxisadresse eintragen und im Link die Suche auf die volle Adresse ändern (Leerzeichen als +) -->
-        <a class="way way-place" href="https://www.openstreetmap.org/search?query=Goch" target="_blank" rel="noopener" data-r style="--d:.16s">
+        <a class="way way-place" href="https://www.openstreetmap.org/search?query=Goch" target="_blank" rel="noopener noreferrer" data-r style="--d:.16s">
           <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.4a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.6" r="2.4"/></svg></i>
           <small>Praxis in Goch</small><b>Adresse wird ergänzt</b>
           <span class="go">Route planen<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg><span class="vh"> (öffnet OpenStreetMap in einem neuen Tab)</span></span>
@@ -459,7 +461,7 @@
 <footer>
   <div class="wrap foot">
     <span class="brandf"><img src="favicon.svg" width="26" height="26" alt="">Jordana Stockmans · Systemische Beratung in Goch</span>
-    <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><span>© 2026 Finn Schmidt. Alle Rechte vorbehalten.</span></nav>
+    <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><span>© 2026 Jordana Stockmans · Gestaltung: Finn Schmidt</span></nav>
   </div>
 </footer>
 </body>

@@ -108,10 +108,11 @@ function update(){
   heroIn.style.transform=`translateY(${t*-30}px)`;
   /* focus: the section being left fades gently once its lower edge rises from 50% to 15%
      of the screen height, i.e. only when its last lines are near the top and the next
-     section fills the screen; never below 70% opacity, so it stays readable */
+     section fills the screen; never below 90% opacity, so even the grey small print keeps
+     a contrast of 4.5:1 (WCAG AA) */
   bands.forEach((b,i)=>{
     const k=Math.min(1,Math.max(0,(.5-bandBottoms[i])/.35));
-    b.firstElementChild.style.opacity=(1-.3*ease(k)).toFixed(3);
+    b.firstElementChild.style.opacity=(1-.1*ease(k)).toFixed(3);
   });
   if(pillHold && y<2) releasePill();
   if(best!==lastF){
@@ -121,7 +122,9 @@ function update(){
   }
   /* Arbeitsweise: the stem grows as the reader moves down the path */
   if(tr) stem.style.setProperty('--grow',Math.min(1,Math.max(0,(h*.62-tr.top)/tr.height)).toFixed(3));
+  if(wake3D) wake3D();
 }
+let wake3D=null;
 if(stem&&reduce) stem.style.setProperty('--grow','1');
 let ticking=false;
 const queue=()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;update()})}};
@@ -134,7 +137,7 @@ if(glow) new IntersectionObserver(([en])=>glow.classList.toggle('live',en.isInte
 
 /* ---------- 3D: one large eucalyptus branch and its mirror image ----------
    three.js (~480 KB) is loaded only after the page has finished loading, so navigation,
-   accordions and texts never wait for it; with "Datensparmodus" it is skipped entirely.
+   accordions and texts never wait for it; with "Datensparmodus" or on low-end devices it is skipped.
    Phones get a lighter version: no shadows, lower resolution, 30 frames per second. */
 function start3D(){
   if(!window.THREE) return;
@@ -145,7 +148,9 @@ function start3D(){
   try{renderer = new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:mob?'default':'high-performance'})}catch(err){return}
   const basePR = Math.min(devicePixelRatio, mob ? 1.25 : 1.75);
   renderer.setPixelRatio(basePR);
-  renderer.setSize(W(),H());
+  let sizeW=0, sizeH=0;
+  function size(){sizeW=W(); sizeH=H(); renderer.setSize(sizeW,sizeH)}
+  size();
   renderer.setClearColor(0x000000,0);
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = !mob;
@@ -154,6 +159,10 @@ function start3D(){
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = T.SRGBColorSpace;
   sceneEl.appendChild(renderer.domElement);
+  /* if the GPU drops the context (e.g. a phone after switching apps), fade the blank canvas out;
+     three.js restores its state, then it fades back in */
+  renderer.domElement.addEventListener('webglcontextlost',()=>sceneEl.classList.remove('on'));
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;if(reduce)draw(performance.now());sceneEl.classList.add('on')});
 
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(30, W()/H(), .1, 80);
@@ -248,7 +257,7 @@ function start3D(){
   });
 
   function frameCam(){
-    const asp=W()/H(); cam.aspect=asp;
+    const asp=sizeW/sizeH; cam.aspect=asp;
     const halfW = asp<.8 ? 3.4 : 6.1;
     cam.userData.d = Math.max(10.5, halfW/(Math.tan(T.MathUtils.degToRad(15))*asp));
     cam.userData.y = asp<.8 ? 1.2 : .1;
@@ -259,11 +268,16 @@ function start3D(){
   /* with reduced motion the camera follows neither the mouse nor the scroll */
   let mx=0,my=0,tx=0,ty=0;
   if(!reduce) addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/W()-.5;ty=e.clientY/H()-.5},{passive:true});
-  addEventListener('resize',()=>{renderer.setSize(W(),H());frameCam();queue();if(reduce)draw(performance.now())});
+  /* On phones the address bar shows and hides while scrolling, which fires resize with only the
+     height changed. Resizing the canvas then would clear it and move the branches mid-scroll,
+     so small height-only changes are ignored there; the canvas simply stretches a little. */
+  addEventListener('resize',()=>{
+    if(mob && W()===sizeW && Math.abs(H()-sizeH)<160) return;
+    size();frameCam();queue();if(reduce)draw(performance.now());
+  });
 
   const t0=performance.now();
-  let lowRes=false, frame=0, visible=true;
-  document.addEventListener('visibilitychange',()=>{visible=!document.hidden});
+  let lowRes=false, frame=0, running=false;
   let sp=0;
   function draw(now){
     mx+=(tx-mx)*.06; my+=(ty-my)*.06;
@@ -291,12 +305,14 @@ function start3D(){
      resized back and forth. */
   const lowPR=Math.min(basePR,.75);
   renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
+  /* the loop stops while the white tint fully covers the scene and is woken by update() on scroll
+     (hidden tabs need nothing: the browser pauses requestAnimationFrame there) */
   function loop(now){
+    if(prog>=1){running=false;return}
     requestAnimationFrame(loop);
-    if(!visible || prog>=1) return;
     const wantLow = lowRes ? prog>.3 : prog>.36;
     let resized=false;
-    if(wantLow!==lowRes){lowRes=wantLow;renderer.setPixelRatio(lowRes?lowPR:basePR);renderer.setSize(W(),H());resized=true}
+    if(wantLow!==lowRes){lowRes=wantLow;renderer.setPixelRatio(lowRes?lowPR:basePR);size();resized=true}
     frame++;
     /* shadows follow the swaying leaves every frame (updating them less often makes the leaves'
        shadows on each other flicker); they only freeze once the white tint all but hides the scene */
@@ -307,12 +323,14 @@ function start3D(){
     draw(now);
   }
   /* reduced motion: one still image, redrawn only on resize */
-  if(reduce) draw(t0); else requestAnimationFrame(loop);
+  if(reduce) draw(t0); else wake3D=()=>{if(!running && prog<1){running=true;requestAnimationFrame(loop)}};
   update();
   requestAnimationFrame(()=>sceneEl.classList.add('on'));
 }
 function load3D(){
   if(navigator.connection && navigator.connection.saveData) return;
+  /* low-end devices keep the calm gradient background instead of the 3D scene */
+  if((navigator.deviceMemory && navigator.deviceMemory<4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<4)) return;
   const s=document.createElement('script');
   s.src='js/vendor/three.custom.min.js';
   s.onload=start3D;
@@ -336,7 +354,7 @@ document.querySelector('.brand').addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]'); if(!a) return;
-  const t=document.querySelector(a.getAttribute('href')); if(!t) return;
+  const t=document.getElementById(a.getAttribute('href').slice(1)); if(!t) return;
   e.preventDefault(); jump(t,true);
 });
 /* a reload starts at the top; "back" from Impressum or Datenschutz returns to where you were
@@ -346,8 +364,10 @@ const navType=(performance.getEntriesByType('navigation')[0]||{}).type;
 const backY = navType==='back_forward' && history.state && typeof history.state.y==='number' ? history.state.y : null;
 addEventListener('pagehide',()=>history.replaceState({y:scrollY},''));
 update();
-const entry = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g,''));
+const entry = location.hash ? document.getElementById(location.hash.slice(1)) : null;
 if(location.hash) history.replaceState(null,'',location.pathname+location.search);
+/* arriving from a subpage link like ./#fragen: keyboard focus goes to the section, as with in-page jumps */
+if(entry && backY===null){if(!entry.hasAttribute('tabindex')) entry.setAttribute('tabindex','-1'); entry.focus({preventScroll:true})}
 const settle=()=>{if(backY!==null) scrollTo(0,backY); else if(entry) entry.scrollIntoView({behavior:'auto'}); else scrollTo(0,0)};
 settle();
 addEventListener('load',()=>{settle();requestAnimationFrame(()=>{settle();lastF=null;update()})});

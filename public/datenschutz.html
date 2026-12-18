@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="js">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,7 @@
 <meta name="description" content="Datenschutzerklärung von Jordana Stockmans, Systemische Beratung in Goch.">
 <meta name="robots" content="noindex, follow">
 <meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,14 +34,14 @@
     <button class="menu" type="button" aria-expanded="false" aria-controls="sheet"><i></i>Menü</button>
   </nav>
   <div class="scrim" aria-hidden="true"></div>
-  <div class="sheet" id="sheet">
+  <nav class="sheet" id="sheet" aria-label="Menü">
     <a href="./#systemisch">Systemische Beratung</a>
     <a href="./#ueber-mich">Über mich</a>
     <a href="./#angebote">Angebote</a>
     <a href="./#arbeitsweise">Arbeitsweise</a>
     <a href="./#fragen">Fragen</a>
     <a href="./#kontakt">Kontakt</a>
-  </div>
+  </nav>
 </header>
 
 <main id="inhalt">
@@ -77,10 +78,11 @@
     <p>Ihre Anfrage wird gelöscht, sobald sie abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen. <span class="ph">[Falls Beratungsunterlagen geführt werden: Aufbewahrungsdauer festlegen und hier nennen, z. B. „Notizen aus Beratungen lösche ich spätestens [X] Jahre nach dem letzten Termin.“]</span></p>
 
     <h2>IV. Keine Cookies, kein Tracking</h2>
-    <p>Diese Website setzt keine Cookies, speichert nichts auf Ihrem Gerät und verwendet keine Analyse-, Werbe- oder Social-Media-Dienste. Schriftarten und alle weiteren Dateien werden vom Server dieser Website geladen, es werden keine Daten an Dritte wie Google übertragen.</p>
+    <p>Diese Website setzt keine Cookies, nutzt keinen lokalen Speicher Ihres Browsers (z. B. Local Storage) und verwendet keine Analyse-, Werbe- oder Social-Media-Dienste. Schriftarten und alle weiteren Dateien werden vom Server dieser Website geladen, es werden keine Daten an Dritte wie Google übertragen.</p>
+    <p>Damit Sie mit der „Zurück“-Taste wieder an dieselbe Stelle der Startseite gelangen, vermerkt Ihr Browser die Scrollposition im Verlauf des geöffneten Tabs. Diese Angabe verlässt Ihr Gerät nicht und wird mit dem Schließen des Tabs verworfen.</p>
 
     <h2>V. Links zu anderen Websites</h2>
-    <p>Der Link „Route planen“ führt zu OpenStreetMap. Erst wenn Sie ihn anklicken, wird die Seite von OpenStreetMap aufgerufen; dafür gilt deren Datenschutzerklärung (OpenStreetMap Foundation, St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, Vereinigtes Königreich). Vorher werden keine Daten an OpenStreetMap übertragen.</p>
+    <p>Der Link „Route planen“ führt zu OpenStreetMap. Erst wenn Sie ihn anklicken, wird die Seite von OpenStreetMap aufgerufen, ohne dass dabei die Adresse dieser Website mitgesendet wird; dafür gilt deren Datenschutzerklärung (OpenStreetMap Foundation, St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, Vereinigtes Königreich). Vorher werden keine Daten an OpenStreetMap übertragen.</p>
 
     <h2>VI. Verschlüsselung</h2>
     <p>Die Übertragung dieser Website erfolgt aus Sicherheitsgründen per TLS-Verschlüsselung. Sie erkennen dies an „https://“ in der Adresszeile Ihres Browsers.</p>
@@ -108,7 +110,7 @@
 <footer>
   <div class="wrap foot">
     <span class="brandf"><img src="favicon.svg" width="26" height="26" alt="">Jordana Stockmans · Systemische Beratung in Goch</span>
-    <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html" aria-current="page">Datenschutz</a><span>© 2026 Finn Schmidt. Alle Rechte vorbehalten.</span></nav>
+    <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html" aria-current="page">Datenschutz</a><span>© 2026 Jordana Stockmans · Gestaltung: Finn Schmidt</span></nav>
     <p class="crisis">In einer akuten Krise erreichen Sie rund um die Uhr und kostenfrei die TelefonSeelsorge unter <a href="tel:08001110111">0800 111 0 111</a> oder <a href="tel:08001110222">0800 111 0 222</a>. Im Notfall: <a href="tel:112">112</a>.</p>
   </div>
 </footer>
