@@ -1,0 +1,6 @@
+.mcp.json
+node_modules/
+.DS_Store
+.claude/settings.local.json
+package.json
+package-lock.json

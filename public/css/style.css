@@ -42,8 +42,23 @@ p{margin:0}
 
 /* ---------- Scene ---------- */
 #scene{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(90% 70% at 50% 40%,#f8f8f3 0%,#efeee6 70%,#e9e8df 100%)}
-#scene canvas{position:absolute;inset:-3%;width:106%!important;height:106%!important;display:block;opacity:0;transition:opacity 2s var(--ease);will-change:filter,transform}
-#scene.on canvas{opacity:1}
+/* eucalyptus vines: stems grow in, leaves unfold in pairs, then everything sways gently.
+   Each tendril (.vn) is its own small layer, so swaying and drifting never repaint. */
+#scene .vines{position:absolute;inset:0;will-change:transform,opacity}
+#scene .vdefs{position:absolute;width:0;height:0;overflow:hidden}
+#scene .vn{position:absolute;will-change:transform}
+#scene .vn>svg{display:block;overflow:visible;animation:vineSway 13s ease-in-out infinite alternate}
+#scene .g,#scene .f{transform-box:view-box;transform-origin:0 0}
+#scene .draw{stroke-dasharray:1 2;stroke-dashoffset:1;animation:vineDraw 3s linear both}
+#scene .g{animation:leafOpen 1.5s cubic-bezier(.3,1.25,.45,1) both}
+#scene .f{animation:leafStir 4s ease-in-out infinite alternate}
+#scene .grown .g,#scene .grown .draw{animation:none;stroke-dashoffset:0}
+#scene .rest .vn>svg,#scene .rest .f{animation-play-state:paused}
+@keyframes vineDraw{to{stroke-dashoffset:0}}
+@keyframes leafOpen{from{transform:scale(0) rotate(-35deg)}to{transform:none}}
+@keyframes vineSway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+@keyframes leafStir{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){#scene .vn>svg,#scene .f,#scene .g,#scene .draw{animation:none}}
 #tint{position:fixed;inset:0;z-index:1;pointer-events:none;background:#fff;opacity:0;transition:background-color 1s var(--ease)}
 #tint.sage{background:#f0f3ec}
 main,footer{position:relative;z-index:2}
@@ -214,7 +229,7 @@ section.deep{background:#2e4230;color:#e9eee5}
 .work{max-width:780px;margin:0 auto}
 /* Gut zu wissen: light frosted glass over a faint eucalyptus glow */
 .know-wrap{position:relative}
-.know-wrap::before,.know-wrap::after{content:"";position:absolute;z-index:0;pointer-events:none;border-radius:50%;filter:blur(30px);will-change:transform,opacity}
+.know-wrap::before,.know-wrap::after{content:"";position:absolute;z-index:0;pointer-events:none;border-radius:50%;will-change:transform,opacity}
 .know-wrap::before{width:82%;height:78%;right:-18%;top:-20%;background:radial-gradient(closest-side,rgba(138,170,159,.4),rgba(138,170,159,0));
   animation:glowA 13s ease-in-out infinite alternate paused}
 .know-wrap::after{width:78%;height:74%;left:-6%;bottom:-20%;background:radial-gradient(closest-side,rgba(125,150,128,.3),rgba(125,150,128,0));

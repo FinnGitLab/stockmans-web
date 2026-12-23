@@ -1,5 +1,5 @@
 /* Jordana Stockmans – Systemische Beratung
-   Startseite: Scroll-Effekte, Akkordeons, Sprungmarken und 3D-Eukalyptus (three.js, nachgeladen).
+   Startseite: Scroll-Effekte, Akkordeons, Sprungmarken und rankender Eukalyptus (SVG).
    Das mobile Menü steckt in nav.js (für alle Seiten). */
 (()=>{
 
@@ -74,7 +74,8 @@ document.querySelectorAll('[data-r]').forEach(el=>rev.observe(el));
 const heroIn = document.querySelector('.hero-in');
 const sceneEl = document.getElementById('scene'), tint = document.getElementById('tint');
 let prog = 0;
-let lastF=null, lastE=-1, canvas=null;
+let lastF=null, lastE=-1, lastT=-1;
+const bandOp=[];
 const bands=[...document.querySelectorAll('section.band')];
 const secs=[...document.querySelectorAll('main > section')];
 const trail=document.querySelector('.trail'), stem=trail&&trail.querySelector('.stem');
@@ -95,24 +96,31 @@ function update(){
   /* --- write: scene recedes into a soft frosted background --- */
   prog=Math.min(1,Math.max(0,y/(h*.9)));
   const e=1-Math.pow(1-prog,2);
-  canvas=canvas||sceneEl.querySelector('canvas');
-  if(canvas && e!==lastE){
+  if(e!==lastE){
     lastE=e;
-    /* once the white layer fully covers it, stop compositing the blurred canvas */
-    canvas.style.visibility = e>=1 ? 'hidden' : 'visible';
-    if(e<1){canvas.style.filter=`blur(${(e*16).toFixed(1)}px)`;canvas.style.transform=`scale(${1+e*.04})`}
+    tint.style.opacity=e.toFixed(3);
+    /* the vines recede with a fade and a slight zoom: both are done by the compositor.
+       (An animated blur here had to repaint and re-blur the whole picture every frame.)
+       Once the white layer fully covers them, they are not drawn at all. */
+    if(vineBox){
+      vineBox.style.visibility = e>=1 ? 'hidden' : 'visible';
+      if(e<1){vineBox.style.opacity=(1-.55*e).toFixed(3);vineBox.style.transform=`scale(${(1+e*.04).toFixed(4)})`}
+    }
   }
-  tint.style.opacity=e.toFixed(3);
   const t=Math.min(1,y/(h*.5));
-  heroIn.style.opacity=1-t;
-  heroIn.style.transform=`translateY(${t*-30}px)`;
+  if(t!==lastT){
+    lastT=t;
+    heroIn.style.opacity=1-t;
+    heroIn.style.transform=`translateY(${t*-30}px)`;
+  }
   /* focus: the section being left fades gently once its lower edge rises from 50% to 15%
      of the screen height, i.e. only when its last lines are near the top and the next
      section fills the screen; never below 90% opacity, so even the grey small print keeps
-     a contrast of 4.5:1 (WCAG AA) */
+     a contrast of 4.5:1 (WCAG AA). Only changed values are written. */
   bands.forEach((b,i)=>{
     const k=Math.min(1,Math.max(0,(.5-bandBottoms[i])/.35));
-    b.firstElementChild.style.opacity=(1-.1*ease(k)).toFixed(3);
+    const o=(1-.1*ease(k)).toFixed(3);
+    if(bandOp[i]!==o){bandOp[i]=o;b.firstElementChild.style.opacity=o}
   });
   if(pillHold && y<2) releasePill();
   if(best!==lastF){
@@ -122,9 +130,9 @@ function update(){
   }
   /* Arbeitsweise: the stem grows as the reader moves down the path */
   if(tr) stem.style.setProperty('--grow',Math.min(1,Math.max(0,(h*.62-tr.top)/tr.height)).toFixed(3));
-  if(wake3D) wake3D();
+  if(wakeVines) wakeVines();
 }
-let wake3D=null;
+let wakeVines=null;
 if(stem&&reduce) stem.style.setProperty('--grow','1');
 let ticking=false;
 const queue=()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;update()})}};
@@ -135,208 +143,250 @@ addEventListener('resize',queue);
 const glow=document.querySelector('.know-wrap');
 if(glow) new IntersectionObserver(([en])=>glow.classList.toggle('live',en.isIntersecting),{rootMargin:'200px 0px'}).observe(glow);
 
-/* ---------- 3D: one large eucalyptus branch and its mirror image ----------
-   three.js (~480 KB) is loaded only after the page has finished loading, so navigation,
-   accordions and texts never wait for it; with "Datensparmodus" or on low-end devices it is skipped.
-   Phones get a lighter version: no shadows, lower resolution, 30 frames per second. */
-function start3D(){
-  if(!window.THREE) return;
-  const T = THREE;
-  const W = ()=>innerWidth, H = ()=>innerHeight;
-  const mob = mqMob.matches;
-  let renderer;
-  try{renderer = new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:mob?'default':'high-performance'})}catch(err){return}
-  const basePR = Math.min(devicePixelRatio, mob ? 1.25 : 1.75);
-  renderer.setPixelRatio(basePR);
-  let sizeW=0, sizeH=0;
-  function size(){sizeW=W(); sizeH=H(); renderer.setSize(sizeW,sizeH)}
-  size();
-  renderer.setClearColor(0x000000,0);
-  renderer.localClippingEnabled = true;
-  renderer.shadowMap.enabled = !mob;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.outputColorSpace = T.SRGBColorSpace;
-  sceneEl.appendChild(renderer.domElement);
-  /* if the GPU drops the context (e.g. a phone after switching apps), fade the blank canvas out;
-     three.js restores its state, then it fades back in */
-  renderer.domElement.addEventListener('webglcontextlost',()=>sceneEl.classList.remove('on'));
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;if(reduce)draw(performance.now());sceneEl.classList.add('on')});
+/* ---------- Eucalyptus vines (2D, SVG) ----------
+   A few eucalyptus tendrils creep in from the edges of the screen and frame the hero:
+   each stem grows from the edge, its round leaves unfold in pairs as the stem reaches
+   them, and the tip ends in a small curl. Afterwards the tendrils sway slowly and the
+   leaves stir. Everything is drawn once as SVG (no library); the motion is plain CSS
+   animation, the pointer and scroll only shift the tendrils a little.
+   Reduced motion: the finished picture, without growth or swaying. */
+const NS='http://www.w3.org/2000/svg';
+const mk=(tag,at,parent)=>{const el=document.createElementNS(NS,tag);for(const k in at)el.setAttribute(k,at[k]);if(parent)parent.appendChild(el);return el};
+/* round juvenile eucalyptus leaf, base at 0,0, pointing up (same shape as the logo) */
+const LEAF='M0 0C6.5-2.6 9.6-9 6.8-14.6 4.6-19-4.6-19-6.8-14.6-9.6-9-6.5-2.6 0 0Z';
+const LEAF_H=18;
+const TAU=Math.PI*2;
+/* stem growth: eases out, so each tendril slows as it arrives; leaves follow the same curve */
+const growE=x=>1-Math.pow(1-x,2.2);
+const growInv=y=>1-Math.pow(1-y,1/2.2);
+const linearEase=(()=>{const s=[];for(let i=0;i<=24;i++)s.push(growE(i/24).toFixed(4));return `linear(${s.join(',')})`})();
+const hasLinear=window.CSS&&CSS.supports&&CSS.supports('animation-timing-function','linear(0,1)');
 
-  const scene = new T.Scene();
-  const cam = new T.PerspectiveCamera(30, W()/H(), .1, 80);
+/* Layouts in units u (1u ≈ 1% of the smaller screen side). Each tendril: root on the edge
+   (fractions of the screen), heading (deg, 0 = right, 90 = down), length, how much it
+   meanders, which way the tip curls, its depth (parallax, shade) and side shoots.
+   Lengths are the most a tendril may grow: each is shortened as needed so that it keeps
+   clear of the hero text (see keepOut). */
+const LAYOUTS={
+  wide:[
+    {at:[0,.92],dir:-66,len:64,amp:.022,waves:1.3,ph:.4,curl:1,depth:1,start:.2,
+      shoots:[{s:.34,dir:56,len:24,amp:.03,waves:1,ph:2,curl:-1},{s:.62,dir:-62,len:17,amp:.03,waves:.8,ph:1,curl:-1}]},
+    {at:[.9,0],dir:118,len:58,amp:.026,waves:1.1,ph:2.6,curl:1,depth:.75,start:.9,
+      shoots:[{s:.42,dir:-55,len:20,amp:.03,waves:.9,ph:.3,curl:1}]},
+    {at:[1,.84],dir:-160,len:40,amp:.03,waves:1,ph:1.2,curl:1,depth:.55,start:1.5,
+      shoots:[{s:.5,dir:58,len:13,amp:.03,waves:.8,ph:1.4,curl:1}]},
+    {at:[0,.14],dir:24,len:38,amp:.03,waves:1,ph:1.8,curl:1,depth:.6,start:1.1,
+      shoots:[{s:.46,dir:62,len:14,amp:.03,waves:.8,ph:.6,curl:-1}]},
+    {at:[.68,1],dir:-98,len:24,amp:.035,waves:.9,ph:2.4,curl:-1,depth:.45,start:2,shoots:[]}
+  ],
+  tall:[
+    {at:[0,.2],dir:8,len:46,amp:.03,waves:1.1,ph:3.6,curl:1,depth:1,start:.2,
+      shoots:[{s:.38,dir:-70,len:16,amp:.03,waves:.8,ph:1,curl:1}]},
+    {at:[1,.9],dir:-150,len:44,amp:.028,waves:1.2,ph:.9,curl:1,depth:.8,start:.8,
+      shoots:[{s:.45,dir:62,len:16,amp:.03,waves:.8,ph:2,curl:-1}]},
+    {at:[.08,1],dir:-72,len:26,amp:.04,waves:.8,ph:2,curl:1,depth:.55,start:1.4,shoots:[]},
+    {at:[1,.13],dir:172,len:30,amp:.03,waves:1,ph:2.2,curl:-1,depth:.6,start:1.1,shoots:[]},
+    {at:[0,.62],dir:-18,len:18,amp:.04,waves:.8,ph:.8,curl:-1,depth:.45,start:1.8,shoots:[]}
+  ]
+};
 
-  scene.add(new T.HemisphereLight('#ffffff','#b9c2b0',.95));
-  const key = new T.DirectionalLight('#fff4e4',2.1);
-  key.position.set(-3,5,7);
-  key.castShadow = !mob;
-  key.shadow.mapSize.set(2048,2048);
-  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});
-  key.shadow.bias=-.0005; key.shadow.radius=7;
-  scene.add(key);
-  const fill = new T.DirectionalLight('#e4eef2',.55); fill.position.set(4,-1,5); scene.add(fill);
+let vineBox=null, vineSets=[], built=false, vineW=0, vineH=0;
+let mx=0,my=0,tx=0,ty=0,sp=0,moving=false;
+const rand=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 
-  /* leaf texture: blue-green eucalyptus with waxy bloom, pale midrib */
-  function leafTex(){
-    const S=512, c=document.createElement('canvas'); c.width=c.height=S;
-    const g=c.getContext('2d');
-    const gr=g.createLinearGradient(0,S,0,0);
-    gr.addColorStop(0,'#5f7d72');gr.addColorStop(.5,'#7d988c');gr.addColorStop(1,'#93ab9f');
-    g.fillStyle=gr; g.fillRect(0,0,S,S);
-    const bloom=g.createRadialGradient(S*.45,S*.5,S*.05,S*.5,S*.5,S*.55);
-    bloom.addColorStop(0,'rgba(214,228,224,.38)');bloom.addColorStop(.7,'rgba(190,208,202,.12)');bloom.addColorStop(1,'rgba(70,90,80,.35)');
-    g.fillStyle=bloom; g.fillRect(0,0,S,S);
-    for(let i=0;i<2600;i++){g.fillStyle=`rgba(${Math.random()<.6?'225,236,232':'60,82,72'},${Math.random()*.05})`;g.fillRect(Math.random()*S,Math.random()*S,2,2)}
-    g.strokeStyle='rgba(226,220,190,.6)';g.lineWidth=4;g.beginPath();g.moveTo(S/2,S);g.quadraticCurveTo(S/2-6,S*.5,S/2,S*.03);g.stroke();
-    g.strokeStyle='rgba(214,226,214,.2)';g.lineWidth=1.6;
-    for(let i=0;i<8;i++){const y=S*.9-i*S*.105;[-1,1].forEach(s=>{g.beginPath();g.moveTo(S/2,y);g.quadraticCurveTo(S/2+s*S*.2,y-S*.07,S/2+s*S*.38,y-S*.2+i*6);g.stroke()})}
-    const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t;
+/* walk along a meandering curve; the last stretch winds into a tightening curl */
+function walk(x,y,deg,len,amp,waves,ph,curl,u){
+  const ds=.4, n=Math.ceil(len/ds), curlL=Math.min(13,len*.32);
+  const pts=[]; let a=deg*Math.PI/180;
+  for(let i=0;i<=n;i++){
+    const s=i*ds;
+    pts.push({x,y,a,s});
+    let k=amp*Math.sin(TAU*waves*s/len+ph);
+    const c=(s-(len-curlL))/curlL;
+    if(c>0) k+=curl*(.04+.75*Math.pow(c,2.4));
+    a+=k*ds; x+=Math.cos(a)*ds*u; y+=Math.sin(a)*ds*u;
   }
-  const lt = leafTex();
-
-  /* round eucalyptus leaf with a slight cup and twist */
-  function leafGeo(){
-    const nu=18,nv=12,pos=[],uv=[],idx=[];
-    for(let i=0;i<=nu;i++){const u=i/nu;const w=Math.pow(Math.sin(Math.PI*Math.pow(u,.8)),.68);
-      for(let j=0;j<=nv;j++){const v=j/nv*2-1;const x=v*w*.52;const y=u;
-        const z=(v*v)*w*.06 - .08*u*u + .05*v*u*u;
-        pos.push(x,y,z);uv.push((v*w+1)/2,u)}}
-    for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;idx.push(a,b,a+1,b,b+1,a+1)}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
-  }
-  const LG = leafGeo();
-
-  const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(11);
-  const Z=new T.Vector3(0,0,1);
-  function spec(pts,nodes,size,start=.06){
-    const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
-    const leaves=[];
-    for(let k=0;k<nodes;k++){const t=start+k/(nodes-1)*(.93-start);const sc=size*(1-t*.55)*(.92+rnd()*.16);
-      [-1,1].forEach(s=>leaves.push({t,s,k,sc:sc*(s>0?1:.94),tilt:(rnd()-.5)*.5,ph:rnd()*6.28}))}
-    leaves.push({t:.995,s:0,k:-1,sc:size*.36,tilt:0,ph:2});
-    return {curve,leaves};
-  }
-  const mainB = spec([[.05,-3.6,0],[.9,-2.95,.25],[2.0,-2.05,.35],[2.95,-.85,.25],[3.45,.55,.05],[3.55,1.85,-.2],[3.25,2.9,-.35]],9,.95);
-  const sideB = spec([[2.0,-2.05,.35],[2.85,-1.75,.6],[3.75,-1.2,.7],[4.45,-.45,.6]],5,.66,.14);
-
-  function build(sp,leafMat,stemMat,store){
-    const g=new T.Group();
-    const stem=new T.Mesh(new T.TubeGeometry(sp.curve,80,.04,7),stemMat);stem.castShadow=true;g.add(stem);
-    sp.leaves.forEach(L=>{
-      const tt=Math.min(L.t,.999),P=sp.curve.getPointAt(tt),Tn=sp.curve.getTangentAt(tt);
-      const inPlane=new T.Vector3(-Tn.y,Tn.x,0).normalize();
-      let dir,nrm;
-      if(!L.s){dir=Tn.clone();nrm=Z.clone();}
-      else if(L.k%2===0){dir=inPlane.clone().multiplyScalar(L.s).addScaledVector(Tn,.45).normalize();nrm=Z.clone();}
-      else{dir=Z.clone().multiplyScalar(L.s).addScaledVector(Tn,.55).addScaledVector(inPlane,.25).normalize();nrm=inPlane.clone().addScaledVector(Z,.35);}
-      nrm.addScaledVector(dir,-nrm.dot(dir)).normalize();
-      nrm.applyAxisAngle(dir,L.tilt);
-      const xa=new T.Vector3().crossVectors(dir,nrm).normalize();
-      const pv=new T.Group();pv.position.copy(P);
-      pv.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(xa,dir,nrm));
-      const m=new T.Mesh(LG,leafMat);m.scale.setScalar(L.sc);m.castShadow=true;m.receiveShadow=true;
-      pv.add(m);g.add(pv);store.push({m,ph:L.ph});
-    });
-    return g;
-  }
-
-  const root=new T.Vector3(.05,-3.6,0);
-  const copies=[];
-  [1,-1].forEach(sgn=>{
-    const plane=new T.Plane(new T.Vector3(sgn,0,0),0);
-    const lm=new T.MeshStandardMaterial({map:lt,roughness:.58,side:T.DoubleSide,clippingPlanes:[plane],clipShadows:true});
-    const sm=new T.MeshStandardMaterial({color:'#8c5d3f',roughness:.65,clippingPlanes:[plane],clipShadows:true});
-    const mirror=new T.Group(); mirror.scale.x=sgn;
-    const pose=new T.Group(); pose.position.copy(root);
-    const inner=new T.Group(); inner.position.copy(root).multiplyScalar(-1);
-    const leaves=[];
-    inner.add(build(mainB,lm,sm,leaves), build(sideB,lm,sm,leaves));
-    pose.add(inner); mirror.add(pose); scene.add(mirror);
-    copies.push({pose,leaves});
-  });
-
-  function frameCam(){
-    const asp=sizeW/sizeH; cam.aspect=asp;
-    const halfW = asp<.8 ? 3.4 : 6.1;
-    cam.userData.d = Math.max(10.5, halfW/(Math.tan(T.MathUtils.degToRad(15))*asp));
-    cam.userData.y = asp<.8 ? 1.2 : .1;
-    cam.updateProjectionMatrix();
-  }
-  frameCam();
-
-  /* with reduced motion the camera follows neither the mouse nor the scroll */
-  let mx=0,my=0,tx=0,ty=0;
-  if(!reduce) addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/W()-.5;ty=e.clientY/H()-.5},{passive:true});
-  /* On phones the address bar shows and hides while scrolling, which fires resize with only the
-     height changed. Resizing the canvas then would clear it and move the branches mid-scroll,
-     so small height-only changes are ignored there; the canvas simply stretches a little. */
-  addEventListener('resize',()=>{
-    if(mob && W()===sizeW && Math.abs(H()-sizeH)<160) return;
-    size();frameCam();queue();if(reduce)draw(performance.now());
-  });
-
-  const t0=performance.now();
-  let lowRes=false, frame=0, running=false;
-  let sp=0;
-  function draw(now){
-    mx+=(tx-mx)*.06; my+=(ty-my)*.06;
-    const t=(now-t0)/1000;
-    const intro = reduce?1:1-Math.pow(1-Math.min(1,t/3.6),4);
-    const s = reduce?0:t;
-    copies.forEach(c=>{
-      /* mouse turns the branches (mirrored, so they open and close together); scroll spreads them */
-      c.pose.rotation.z = .55*(1-intro) + .035*Math.sin(s*.22) - sp*.32 + my*.08;
-      c.pose.rotation.y = .16*Math.sin(s*.17) + mx*.55;
-      c.pose.rotation.x = .05*Math.sin(s*.13+1) - my*.3 + sp*.25;
-      c.pose.position.x = root.x - .12 + .14*Math.sin(s*.11);
-      c.leaves.forEach(L=>{L.m.rotation.y=.1*Math.sin(s*.8+L.ph);L.m.rotation.x=.05*Math.sin(s*.6+L.ph*1.3)});
-    });
-    if(!reduce) sp+=(prog-sp)*.08;
-    const d=cam.userData.d;
-    cam.position.set(mx*2.4, cam.userData.y + .4 - my*1.3 + sp*.8, d*(1-sp*.18));
-    cam.lookAt(0, cam.userData.y - .1, 0);
-    renderer.render(scene,cam);
-  }
-  /* Once the scene starts to blur, nobody can see its resolution or frame rate: render it
-     cheaper so scrolling (and the browser painting the page for the first time) gets the
-     GPU. Every switch happens only under heavy blur (8px and more), in both scroll
-     directions, so the change can't be seen; hysteresis keeps the buffer from being
-     resized back and forth. */
-  const lowPR=Math.min(basePR,.75);
-  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
-  /* the loop stops while the white tint fully covers the scene and is woken by update() on scroll
-     (hidden tabs need nothing: the browser pauses requestAnimationFrame there) */
-  function loop(now){
-    if(prog>=1){running=false;return}
-    requestAnimationFrame(loop);
-    const wantLow = lowRes ? prog>.3 : prog>.36;
-    let resized=false;
-    if(wantLow!==lowRes){lowRes=wantLow;renderer.setPixelRatio(lowRes?lowPR:basePR);size();resized=true}
-    frame++;
-    /* shadows follow the swaying leaves every frame (updating them less often makes the leaves'
-       shadows on each other flicker); they only freeze once the white tint all but hides the scene */
-    if(prog<.6) renderer.shadowMap.needsUpdate=true;
-    /* half frame rate on phones and deep in the blur; never skip right after a resize,
-       which clears the canvas */
-    if((mob || prog>.45) && frame%2 && !resized) return;
-    draw(now);
-  }
-  /* reduced motion: one still image, redrawn only on resize */
-  if(reduce) draw(t0); else wake3D=()=>{if(!running && prog<1){running=true;requestAnimationFrame(loop)}};
-  update();
-  requestAnimationFrame(()=>sceneEl.classList.add('on'));
+  return pts;
 }
-function load3D(){
-  if(navigator.connection && navigator.connection.saveData) return;
-  /* low-end devices keep the calm gradient background instead of the 3D scene */
-  if((navigator.deviceMemory && navigator.deviceMemory<4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<4)) return;
-  const s=document.createElement('script');
-  s.src='js/vendor/three.custom.min.js';
-  s.onload=start3D;
-  document.head.appendChild(s);
+/* tapered stem outline around the centre line */
+function stemOutline(pts,w0,w1){
+  const L=pts[pts.length-1].s, l=[], r=[];
+  pts.forEach(p=>{const w=(w0+(w1-w0)*Math.pow(p.s/L,.8))/2, nx=-Math.sin(p.a)*w, ny=Math.cos(p.a)*w;
+    l.push(`${(p.x+nx).toFixed(1)} ${(p.y+ny).toFixed(1)}`); r.push(`${(p.x-nx).toFixed(1)} ${(p.y-ny).toFixed(1)}`)});
+  return 'M'+l.join('L')+'L'+r.reverse().join('L')+'Z';
 }
-if(document.readyState==='complete') setTimeout(load3D); else addEventListener('load',()=>setTimeout(load3D),{once:true});
+const line=pts=>'M'+pts.map(p=>`${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L');
+
+/* Areas the tendrils keep clear of, in screen coordinates as at the top of the page:
+   every line of the hero text and each button (plus room for the leaves, lf), and the
+   navigation bar. Measured per line, so a tendril may reach beside a short line. */
+function keepOut(u){
+  const out=[], dy=scrollY+Math.min(1,scrollY/(innerHeight*.5))*30, gap=2*u;
+  const add=(r,dy,p,lf)=>{if(r.width&&r.height)out.push({l:r.left-p,t:r.top+dy-p,r:r.right+p,b:r.bottom+dy+p,lf})};
+  const rg=document.createRange();
+  heroIn.querySelectorAll('h1,p').forEach(el=>{rg.selectNodeContents(el);for(const r of rg.getClientRects())add(r,dy,gap,true)});
+  heroIn.querySelectorAll('.acts>a').forEach(a=>add(a.getBoundingClientRect(),dy,gap,true));
+  const nav=document.querySelector('.nav');
+  if(nav) add(nav.getBoundingClientRect(),0,u,false);
+  return out;
+}
+const hits=(pts,zones,reach)=>pts.some(p=>zones.some(q=>{const m=q.lf?reach:0;return p.x>q.l-m&&p.x<q.r+m&&p.y>q.t-m&&p.y<q.b+m}));
+/* a tendril that would reach the text grows shorter (same shape, scaled down);
+   one that would end up a mere stub is left out */
+function fit(x,y,deg,S,u,zones,reach,minLen){
+  for(let len=S.len;len>=minLen;len*=.88){
+    const pts=walk(x,y,deg,len,S.amp,S.waves,S.ph,S.curl,u);
+    if(!hits(pts,zones,reach)) return pts;
+  }
+  return null;
+}
+
+function buildVines(){
+  const W=innerWidth, H=innerHeight;
+  vineW=W; vineH=H;
+  const tall=W/H<.9;
+  const u=Math.max(Math.min(W,H),.55*Math.max(W,H))/100;
+  const R=rand(7);
+  const zones=keepOut(u);
+  if(vineBox) vineBox.remove();
+  const box=document.createElement('div');
+  box.className='vines'+(built||reduce?' grown':'');
+  /* shared leaf shape and shades: blue-green eucalyptus with a waxy, paler tip */
+  const dsvg=mk('svg',{class:'vdefs',width:0,height:0,focusable:'false'});
+  box.appendChild(dsvg);
+  const defs=mk('defs',{},dsvg);
+  [['lf0','#5f7d70','#8fab9f'],['lf1','#6b8977','#9cb5a6'],['lf2','#4f6b5d','#7a9787']].forEach(([id,a,b])=>{
+    const g=mk('linearGradient',{id,x1:0,y1:1,x2:.25,y2:0},defs);
+    mk('stop',{offset:0,'stop-color':a},g); mk('stop',{offset:1,'stop-color':b},g);
+  });
+  mk('path',{id:'leaf',d:LEAF},defs);
+  vineSets=[];
+  let maskId=0;
+  LAYOUTS[tall?'tall':'wide'].forEach(V=>{
+    const rx=V.at[0]*W, ry=V.at[1]*H;
+    const speed=26; /* u per second */
+    const stems=[], leaves=[];
+    const grow=(pts,t0,w0,main)=>{
+      const L=pts[pts.length-1].s, dur=L/speed;
+      stems.push({pts,t0,dur,w0});
+      /* leaf pairs: closer and smaller toward the tip, none on the curl */
+      const curlL=Math.min(13,L*.32);
+      let s=main?3.2:2.4, side=R()<.5?1:-1;
+      while(s<L-curlL*.55){
+        const f=s/L, p=pts[Math.round(s/.4)];
+        const size=(main?5.4:4.3)*(1-.5*f)*(.9+R()*.2)*u;
+        const spread=58+R()*20;
+        [1,-1].forEach((sd,j)=>{
+          leaves.push({x:p.x,y:p.y,a:p.a*180/Math.PI+sd*spread*side,size:size*(j?.9:1),
+            t:t0+growInv(f)*dur, back:j===1, sq:.88+R()*.2});
+        });
+        side=-side;
+        s+=(main?6.2:5)*(1-.42*f)*(.9+R()*.2);
+      }
+      /* two small leaves where the curl begins */
+      const q=pts[Math.round((L-curlL*.5)/.4)];
+      leaves.push({x:q.x,y:q.y,a:q.a*180/Math.PI-70,size:1.9*u,t:t0+growInv(1-curlL*.5/L)*dur,back:false,sq:1});
+      return {L,dur};
+    };
+    const mainPts=fit(rx,ry,V.dir,V,u,zones,6.4*u,14);
+    if(!mainPts) return;
+    const m=grow(mainPts,V.start,.62*u,true);
+    V.shoots.forEach(S=>{
+      const p=mainPts[Math.round(S.s*m.L/.4)];
+      const pts=fit(p.x,p.y,p.a*180/Math.PI+S.dir,S,u,zones,5.2*u,8);
+      if(pts) grow(pts,V.start+growInv(S.s)*m.dur,.42*u,false);
+    });
+
+    /* Each tendril is its own small layer: swaying (CSS) and drifting (pointer, scroll)
+       only move that layer, so the browser composites it without repainting the drawing. */
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    stems.forEach(st=>st.pts.forEach(p=>{if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y}));
+    const pad=7*u;
+    x0=Math.floor(x0-pad); y0=Math.floor(y0-pad); x1=Math.ceil(x1+pad); y1=Math.ceil(y1+pad);
+    const bw=x1-x0, bh=y1-y0;
+    const vn=document.createElement('div');
+    vn.className='vn';
+    vn.style.cssText=`left:${x0}px;top:${y0}px;width:${bw}px;height:${bh}px`;
+    const svg=mk('svg',{viewBox:`0 0 ${bw} ${bh}`,width:bw,height:bh,focusable:'false'});
+    vn.appendChild(svg);
+    svg.style.transformOrigin=`${(rx-x0).toFixed(1)}px ${(ry-y0).toFixed(1)}px`;
+    svg.style.animationDuration=(11+R()*5).toFixed(1)+'s';
+    svg.style.animationDelay=(-R()*10).toFixed(1)+'s';
+    const sdefs=mk('defs',{},svg);
+    /* the drawing keeps screen coordinates; this group shifts it into the layer */
+    const art=mk('g',{transform:`translate(${-x0} ${-y0})`,opacity:(.78+.22*V.depth).toFixed(2)},svg);
+    box.appendChild(vn);
+    /* outward direction (away from the screen centre): scroll pushes the tendril back there */
+    const ox=V.at[0]-.5, oy=V.at[1]-.5, ol=Math.hypot(ox,oy)||1;
+    vineSets.push({el:vn,depth:V.depth,ox:ox/ol,oy:oy/ol});
+
+    /* back leaves first, then stems, then front leaves */
+    const back=mk('g',{},art), stemG=mk('g',{fill:'#86604a'},art), front=mk('g',{},art);
+    stems.forEach(st=>{
+      const outline=mk('path',{d:stemOutline(st.pts,st.w0,.12*u)},stemG);
+      if(reduce||built) return;
+      /* the stem is revealed by a growing stroke along its centre line */
+      const id='vm'+(maskId++);
+      const mask=mk('mask',{id,maskUnits:'userSpaceOnUse',x:x0,y:y0,width:bw,height:bh},sdefs);
+      const mp=mk('path',{d:line(st.pts),fill:'none',stroke:'#fff','stroke-width':(st.w0*4).toFixed(1),'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1,class:'draw'},mask);
+      mp.style.animationDuration=st.dur.toFixed(2)+'s';
+      mp.style.animationDelay=st.t0.toFixed(2)+'s';
+      if(hasLinear) mp.style.animationTimingFunction=linearEase;
+      outline.setAttribute('mask',`url(#${id})`);
+      mp.addEventListener('animationend',()=>{outline.removeAttribute('mask');mask.remove()},{once:true});
+    });
+    leaves.forEach(Lf=>{
+      const k=Lf.size/LEAF_H;
+      const pos=mk('g',{transform:`translate(${Lf.x.toFixed(1)} ${Lf.y.toFixed(1)}) rotate(${(Lf.a+90).toFixed(1)})`},Lf.back?back:front);
+      const g=mk('g',{class:'g'},pos);
+      g.style.animationDelay=Lf.t.toFixed(2)+'s';
+      const f=mk('g',{class:'f'},g);
+      f.style.animationDuration=(3.2+R()*2.6).toFixed(1)+'s';
+      f.style.animationDelay=(-R()*6).toFixed(1)+'s';
+      /* short leaf stalk, then the blade with a pale midrib */
+      const shade=Lf.back?'lf2':(R()<.5?'lf0':'lf1');
+      mk('path',{d:`M0 0L0 ${(-1.4*u*.32).toFixed(1)}`,stroke:'#86604a','stroke-width':(.18*u).toFixed(1),'stroke-linecap':'round'},f);
+      mk('use',{href:'#leaf',fill:`url(#${shade})`,transform:`translate(0 ${(-.45*u).toFixed(1)}) scale(${(k*Lf.sq).toFixed(3)} ${k.toFixed(3)})`},f);
+      mk('path',{d:`M0 ${(-.45*u).toFixed(1)}Q${(-.04*Lf.size).toFixed(1)} ${(-.45*u-Lf.size*.45).toFixed(1)} 0 ${(-.45*u-Lf.size*.82).toFixed(1)}`,fill:'none',stroke:'rgba(236,232,208,.5)','stroke-width':(.11*u).toFixed(2),'stroke-linecap':'round'},f);
+    });
+  });
+  sceneEl.appendChild(box);
+  vineBox=box;
+  if(!built && !reduce){
+    /* once the last leaf has unfolded, the picture counts as grown (a resize then redraws it finished) */
+    const end=Math.max(0,...[...box.querySelectorAll('.g')].map(g=>parseFloat(g.style.animationDelay)))+1.6;
+    setTimeout(()=>{box.classList.add('grown')},end*1000);
+  }
+  built=true;
+  lastE=-1;
+  moveVines();
+}
+
+/* pointer and scroll: tendrils drift a few pixels (deeper ones less) and draw back toward
+   their edge as the page scrolls; smoothed in a short animation-frame loop */
+function moveVines(){
+  mx+=(tx-mx)*.08; my+=(ty-my)*.08; sp+=(prog-sp)*.12;
+  vineSets.forEach(v=>{
+    const d=v.depth, out=sp*70*d;
+    v.el.style.transform=`translate(${(mx*14*d+v.ox*out).toFixed(1)}px,${(my*10*d+v.oy*out).toFixed(1)}px)`;
+  });
+  moving=Math.abs(tx-mx)>.001||Math.abs(ty-my)>.001||Math.abs(prog-sp)>.001;
+  if(moving) requestAnimationFrame(moveVines);
+}
+const nudgeVines=()=>{if(!moving&&!reduce){moving=true;requestAnimationFrame(moveVines)}};
+wakeVines=()=>{
+  nudgeVines();
+  /* swaying is invisible under the white layer: pause it there */
+  if(vineBox) vineBox.classList.toggle('rest',prog>.3);
+};
+if(!reduce) addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;nudgeVines()},{passive:true});
+/* phones fire resize when the address bar shows or hides: only redraw for real size changes */
+let rsT=0;
+addEventListener('resize',()=>{
+  if(innerWidth===vineW && Math.abs(innerHeight-vineH)<160) return;
+  clearTimeout(rsT); rsT=setTimeout(buildVines,150);
+});
+buildVines();
 
 /* ---------- Jumps and scroll position ---------- */
 /* in-page links scroll without writing #hash into the address (so a reload never jumps
